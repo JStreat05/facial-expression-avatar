@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Datasets (never commit: large and/or licensed; webcam footage is private to the team)
+data/raw/*
+data/processed/*
+data/webcam/*
+!data/**/.gitkeep
+*.zip
+*.tar.gz
+*.mp4
+*.avi
+*.mov
+
+# Model weights and training outputs
+models/*
+!models/.gitkeep
+*.pt
+*.pth
+*.ckpt
+*.onnx
+runs/
+wandb/
+results/*
+!results/.gitkeep
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
