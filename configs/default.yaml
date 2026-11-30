@@ -8,7 +8,7 @@ data:
   num_workers: 2
 
 preprocess:
-  input_size: 128                    # Experiment 3: try 96, 128, 224
+  input_size: 128                    # Experiment 3: compare 96 and 128
   crop_margin: 0.15                  # extra border around the MediaPipe box (tight vs loose crop)
   augment: true                      # flips, small rotations, brightness
 
