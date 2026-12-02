@@ -1,4 +1,7 @@
-"""Avatar reaction mapping. Loads assets/avatar/<expression>.png if present, else draws a placeholder."""
+"""Avatar reaction mapping. Loads assets/avatar/<expression>.png if present, else draws a placeholder.
+
+The artwork is our own, drawn by scripts/make_avatars.py.
+"""
 from pathlib import Path
 
 import cv2
@@ -6,12 +9,13 @@ import numpy as np
 
 from . import CLASSES
 
+ASSET_DIR = Path(__file__).resolve().parents[2] / "assets" / "avatar"
 COLORS = {"happy": (80, 200, 255), "sad": (200, 120, 60), "angry": (60, 60, 220),
           "surprised": (200, 80, 200), "neutral": (180, 180, 180)}
 
 
 class Avatar:
-    def __init__(self, asset_dir: str | Path = "assets/avatar", size: int = 300):
+    def __init__(self, asset_dir: str | Path = ASSET_DIR, size: int = 300):
         self.size = size
         self.images = {}
         for c in CLASSES:

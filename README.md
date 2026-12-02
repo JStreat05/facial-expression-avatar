@@ -19,7 +19,7 @@ webcam frame -> MediaPipe face detection (largest face) -> crop, resize, normali
 | MobileNetV2 backbone + pretrained weights | `src/fer/model.py` | Borrowed: torchvision |
 | Transfer-learning training and evaluation | `scripts/train.py`, `scripts/evaluate.py` | Ours |
 | Frame smoothing | `src/fer/smoothing.py` | Ours |
-| Avatar mapping and artwork | `src/fer/avatar.py`, `assets/avatar/` | Ours |
+| Avatar mapping and artwork | `src/fer/avatar.py`, `scripts/make_avatars.py`, `assets/avatar/` | Ours |
 | Webcam recording and labeling | `scripts/record_webcam.py` | Ours |
 | Frame extraction, webcam evaluation, leave-one-person-out | `scripts/extract_frames.py`, `eval_webcam.py`, `finetune_lopo.py` | Ours |
 | Transition scoring (delay, flicker), speed benchmark, figures | `src/fer/transitions.py`, `scripts/analyze_transitions.py`, `benchmark_speed.py`, `make_figures.py` | Ours |
@@ -94,7 +94,8 @@ Notes on the measurements:
 Nissi added the Experiment 4-8 scripts, the figure script, and the MediaPipe detector fix (12/2), tested end to end
 on synthetic data and with the real MediaPipe detector on a sample portrait (face found in every frame; detection
 about 2.6 ms per frame).
-**Not done yet:** trained models, team recordings, real results, avatar artwork, final report page, video.
+Avatar artwork done (Nissi, 12/2): `assets/avatar/`, redraw with `python scripts/make_avatars.py`.
+**Not done yet:** trained models, team recordings, real results, final report page, video.
 
 Deadlines: **final report + code ZIP Sun 12/6**, **video Wed 12/9** (1 to 2 min, voice-over), final exam Sat 12/12.
 A 24-hour project extension costs one late token from *every* team member.
@@ -111,7 +112,7 @@ Out of scope to fit the deadline: CK+ test set, landmark-based stretch classifie
 
 | Day | A (Joshua) | B (Emmily) | C (Nissi) |
 |---|---|---|---|
-| Wed 12/2 | First checkpoint on Colab, start Exp 2; share the `.pt` | **Everyone records** 45 clips + transitions | Avatar art (5 PNGs), demo running with the first checkpoint |
+| Wed 12/2 | First checkpoint on Colab, start Exp 2; share the `.pt` | **Everyone records** 45 clips + transitions | ~~Avatar art~~ (done); demo running with the first checkpoint |
 | Thu 12/3 | Exp 3, lock the final model, share it | `extract_frames.py`, Exp 4 (zero-shot, LOPO), Exp 7 | Exp 5/6 sweep, Exp 8 benchmark on the demo laptop |
 | Fri 12/4 | `make_figures.py`, write Approach + Exp 1-3 sections | Write Exp 4 and 7 sections | Write Exp 5, 6, 8 sections, demo screenshots |
 | Sat 12/5 | Build the report page from the proposal; abstract, intro, conclusion, AI-use statement | same | same |
