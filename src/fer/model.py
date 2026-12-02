@@ -1,8 +1,32 @@
 """MobileNetV2 transfer-learning variants (Experiment 2) and a small from-scratch CNN baseline."""
+from pathlib import Path
+
+import torch
 import torch.nn as nn
 from torchvision import models
 
 from . import CLASSES
+
+
+def pick_device(requested: str | None = None) -> str:
+    """cuda if available, else Apple-silicon mps, else cpu (or whatever was requested)."""
+    if requested:
+        return requested
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def load_checkpoint(path: str | Path, device: str = "cpu") -> tuple[nn.Module, dict]:
+    """Rebuild the model saved by scripts/train.py and return (model in eval mode, its config)."""
+    ckpt = torch.load(path, map_location=device)
+    cfg = ckpt["config"]
+    m = cfg["model"]
+    model = build_model(m["finetune"], m["num_trainable_blocks"], m["dropout"], pretrained=False)
+    model.load_state_dict(ckpt["state_dict"])
+    return model.to(device).eval(), cfg
 
 
 def build_model(finetune: str = "last_blocks", num_trainable_blocks: int = 4,

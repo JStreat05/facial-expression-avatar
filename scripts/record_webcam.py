@@ -4,10 +4,13 @@ Clip mode:   python scripts/record_webcam.py --person nissi --expression happy -
 Transition:  python scripts/record_webcam.py --person nissi --transitions
   In transition mode press 1-5 to mark the expression you are switching to
   (1 angry, 2 happy, 3 neutral, 4 sad, 5 surprised); marks are saved to a CSV next to the video.
+  Press the key at the moment you start changing expression. Start with a mark for your first expression.
+A <name>_meta.json with the real capture frame rate is saved too (used to turn frames into seconds).
 Press q to stop. Footage stays in data/webcam/ and is git-ignored. Do not post it publicly.
 """
 import argparse
 import csv
+import json
 import time
 from pathlib import Path
 
@@ -58,9 +61,13 @@ def main():
         if not args.transitions and time.time() - start >= args.seconds:
             break
 
+    elapsed = time.time() - start
     cap.release()
     writer.release()
     cv2.destroyAllWindows()
+    meta = {"frames": frame_idx, "seconds": elapsed, "effective_fps": frame_idx / elapsed if elapsed else None,
+            "nominal_fps": fps}
+    (out / f"{name}_meta.json").write_text(json.dumps(meta, indent=2))
     if marks:
         with open(out / f"{name}_marks.csv", "w", newline="") as f:
             csv.writer(f).writerows([("frame", "expression"), *marks])

@@ -3,7 +3,9 @@
 Usage: python scripts/train.py --config configs/default.yaml [--finetune head_only|last_blocks|full|scratch_cnn]
 """
 import argparse
+import json
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from fer import CLASSES  # noqa: E402
 from fer.config import load_config  # noqa: E402
 from fer.data import FiveClassImageFolder  # noqa: E402
-from fer.model import build_model  # noqa: E402
+from fer.model import build_model, pick_device  # noqa: E402
 from fer.preprocess import build_transform  # noqa: E402
 
 
@@ -23,13 +25,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="configs/default.yaml")
     ap.add_argument("--finetune", default=None)
+    ap.add_argument("--device", default=None)
     args = ap.parse_args()
     cfg = load_config(args.config)
     if args.finetune:
         cfg["model"]["finetune"] = args.finetune
 
     torch.manual_seed(cfg["train"]["seed"])
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = pick_device(args.device)
     size, aug = cfg["preprocess"]["input_size"], cfg["preprocess"]["augment"]
     root = Path(cfg["data"]["fer2013_dir"])
 
@@ -55,15 +58,23 @@ def main():
                             lr=cfg["train"]["lr"], weight_decay=cfg["train"]["weight_decay"])
 
     out = Path(cfg["train"]["out_dir"])
-    out.mkdir(exist_ok=True)
-    best = 0.0
+    out.mkdir(parents=True, exist_ok=True)
+    name = f"{m['finetune']}_{size}"
+    best, history = 0.0, []
     for epoch in range(cfg["train"]["epochs"]):
+        t0 = time.time()
         model.train()
+        loss_sum = n_seen = n_right = 0
         for x, y in train_dl:
             x, y = x.to(device), y.to(device)
             opt.zero_grad()
-            loss_fn(model(x), y).backward()
+            logits = model(x)
+            loss = loss_fn(logits, y)
+            loss.backward()
             opt.step()
+            loss_sum += loss.item() * len(y)
+            n_right += (logits.argmax(1) == y).sum().item()
+            n_seen += len(y)
 
         model.eval()
         correct = total = 0
@@ -73,11 +84,14 @@ def main():
                 correct += (pred == y).sum().item()
                 total += len(y)
         acc = correct / total
-        print(f"epoch {epoch + 1}: val acc {acc:.3f}")
+        history.append({"epoch": epoch + 1, "train_loss": loss_sum / n_seen, "train_acc": n_right / n_seen,
+                        "val_acc": acc, "seconds": time.time() - t0})
+        (out / f"{name}_history.json").write_text(json.dumps(history, indent=2))
+        print(f"epoch {epoch + 1}: train loss {loss_sum / n_seen:.3f}, train acc {n_right / n_seen:.3f}, "
+              f"val acc {acc:.3f}")
         if acc > best:
             best = acc
-            torch.save({"state_dict": model.state_dict(), "config": cfg},
-                       out / f"{m['finetune']}_{size}.pt")
+            torch.save({"state_dict": model.state_dict(), "config": cfg}, out / f"{name}.pt")
     print(f"best val acc {best:.3f}")
 
 
