@@ -106,10 +106,10 @@ Out of scope to fit the deadline: CK+ test set, landmark-based stretch classifie
 | Role | Owner | Experiments | Responsibilities |
 |---|---|---|---|
 | A. Model and training | Joshua | 1, 2, 3 | Train on Colab, fine-tune comparison, input size and augmentation, final model and test-set metrics |
-| B. Webcam data and real-world testing | TBD | 4, 7 | Collect everyone's recordings, `extract_frames.py`, zero-shot and leave-one-person-out, lighting and pose breakdown |
+| B. Webcam data and real-world testing | Emmily | 4, 7 | Collect everyone's recordings, `extract_frames.py`, zero-shot and leave-one-person-out, lighting and pose breakdown |
 | C. Live demo and avatar | Nissi | 5, 6, 8 | Avatar artwork, demo, transition sweep, speed benchmark, demo video |
 
-| Day | A (Joshua) | B | C (Nissi) |
+| Day | A (Joshua) | B (Emmily) | C (Nissi) |
 |---|---|---|---|
 | Wed 12/2 | First checkpoint on Colab, start Exp 2; share the `.pt` | **Everyone records** 45 clips + transitions | Avatar art (5 PNGs), demo running with the first checkpoint |
 | Thu 12/3 | Exp 3, lock the final model, share it | `extract_frames.py`, Exp 4 (zero-shot, LOPO), Exp 7 | Exp 5/6 sweep, Exp 8 benchmark on the demo laptop |
