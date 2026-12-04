@@ -3,6 +3,8 @@
 Times capture, detect, preprocess, classify, smooth and draw for every frame (after a warm-up),
 using the same Pipeline and draw code as the demo. Run it on the laptop CPU the demo will use.
 Use --video to time a recorded clip instead of the live camera (capture time is then file decoding).
+With the camera, it asks for 1280x720 and reads frames on a background thread, exactly like demo.py,
+so "capture" is only the wait for a frame newer than the last one. --show also times the window.
 
 Writes <out>/speed_frames.csv (one row per frame) and <out>/speed_summary.json.
 Usage: python scripts/benchmark_speed.py --checkpoint models/last_blocks_128.pt [--frames 300 --show]
@@ -20,6 +22,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from fer.avatar import Avatar  # noqa: E402
+from fer.camera import LatestFrame, open_camera  # noqa: E402
 from fer.pipeline import STAGES, Pipeline, draw  # noqa: E402
 
 ALL_STAGES = ["capture", *STAGES, "draw"]
@@ -33,6 +36,9 @@ def main():
     ap.add_argument("--frames", type=int, default=300)
     ap.add_argument("--warmup", type=int, default=20)
     ap.add_argument("--show", action="store_true", help="also display the window (counted in draw)")
+    ap.add_argument("--size", type=int, nargs=2, default=[1280, 720], metavar=("W", "H"),
+                    help="camera resolution to ask for, as in demo.py (0 0 = camera default)")
+    ap.add_argument("--display-width", type=int, default=1280, help="window width with --show, as in demo.py")
     ap.add_argument("--threads", type=int, default=1,
                     help="torch CPU threads (default 1, fastest next to MediaPipe's own threads; 0 = torch's choice)")
     ap.add_argument("--out", default="results/speed")
@@ -42,8 +48,11 @@ def main():
         torch.set_num_threads(args.threads)
     pipe = Pipeline(args.checkpoint, device="cpu")
     avatar = Avatar()
-    cap = cv2.VideoCapture(args.video if args.video else args.camera)
+    cap = cv2.VideoCapture(args.video) if args.video else open_camera(args.camera, *args.size)
 
+    cap_w, cap_h = cap.get(cv2.CAP_PROP_FRAME_WIDTH), cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+    if not args.video:   # read the camera on a background thread, exactly like demo.py
+        cap = LatestFrame(cap)
     rows, i = [], 0
     t_start = None
     while len(rows) < args.frames:
@@ -56,6 +65,9 @@ def main():
         t2 = time.perf_counter()
         view = draw(frame, r, avatar)
         if args.show:
+            if args.display_width and view.shape[1] > args.display_width:
+                k = args.display_width / view.shape[1]
+                view = cv2.resize(view, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
             cv2.imshow("benchmark", view)
             cv2.waitKey(1)
         t3 = time.perf_counter()
@@ -84,6 +96,8 @@ def main():
         "end_to_end_fps": len(df) / wall,
         "processing_only_fps": float(1e3 / processing.median()) if len(face) else None,
         "source": args.video or f"camera {args.camera}",
+        "frame_size": [int(cap_w), int(cap_h)],
+        "show": bool(args.show),
         "machine": {"platform": platform.platform(), "processor": platform.processor(),
                     "torch": torch.__version__, "torch_threads": torch.get_num_threads()},
     }
