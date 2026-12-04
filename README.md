@@ -119,19 +119,22 @@ Out of scope to fit the deadline: CK+ test set, landmark-based stretch classifie
 | Sun 12/6 | **Submit report + code ZIP** (one person) | | |
 | Mon 12/7 to Wed 12/9 | Record and edit the 1 to 2 min video; **submit by 12/9** | | |
 
-### Recording all 45 clips in one go
+### Recording your clips (about 20 min)
 
-Run from the repo with the venv active; it walks lighting first, since that is the slow thing to change.
-Replace `nissi` with your name (lowercase, no spaces). Then record 1 to 2 min of transitions, pressing
-1-5 (1 angry, 2 happy, 3 neutral, 4 sad, 5 surprised) the moment you start each new expression.
-
-```bash
-P=nissi; for l in bright dim side; do for p in center left right; do for e in angry happy neutral sad surprised; do echo "Next: $e | $l light | facing $p. Enter to record 10 s"; read -r _; python scripts/record_webcam.py --person $P --expression $e --lighting $l --pose $p; done; done; done
-```
+One command walks you through all 45 clips and then the transitions video, in one window with a mirrored
+preview, a green box on your face, on-screen instructions, a 3-2-1 countdown and automatic 10 s recording.
+It works the same on Mac and Windows. Use your first name in lowercase:
 
 ```bash
-python scripts/record_webcam.py --person nissi --transitions
+python scripts/record_session.py --person nissi
 ```
+
+Click the window first so it gets your keys: **SPACE** record / continue, **R** redo the clip you just recorded,
+**S** skip, **Q** quit. Quitting keeps your progress; run the same command again to pick up where you left off.
+It asks you to change the lighting only twice (bright, then dim, then side). In the transitions video, press
+1-5 (1 angry, 2 happy, 3 neutral, 4 sad, 5 surprised) the moment you *start* each new expression.
+To redo just the transitions video: `python scripts/record_session.py --person nissi --transitions-only`.
+(`scripts/record_webcam.py` still records a single clip if you need one.)
 
 Send your `data/webcam/<name>/` folder to the Role B owner privately (shared drive, not GitHub; it is git-ignored).
 
