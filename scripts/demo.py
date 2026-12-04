@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import cv2
+import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from fer.avatar import Avatar  # noqa: E402
@@ -21,7 +22,13 @@ def main():
     ap.add_argument("--window", type=int, default=None)
     ap.add_argument("--min-confidence", type=float, default=None)
     ap.add_argument("--camera", type=int, default=None)
+    ap.add_argument("--threads", type=int, default=1,
+                    help="torch CPU threads (default 1: on our laptops more threads fight MediaPipe's and run "
+                         "slower, see Experiment 8; 0 = torch's choice)")
     args = ap.parse_args()
+
+    if args.threads > 0:
+        torch.set_num_threads(args.threads)
 
     pipe = Pipeline(args.checkpoint, args.window, args.min_confidence)
     avatar = Avatar()

@@ -33,11 +33,12 @@ def main():
     ap.add_argument("--frames", type=int, default=300)
     ap.add_argument("--warmup", type=int, default=20)
     ap.add_argument("--show", action="store_true", help="also display the window (counted in draw)")
-    ap.add_argument("--threads", type=int, default=None, help="torch CPU threads (default: torch's choice)")
+    ap.add_argument("--threads", type=int, default=1,
+                    help="torch CPU threads (default 1, fastest next to MediaPipe's own threads; 0 = torch's choice)")
     ap.add_argument("--out", default="results/speed")
     args = ap.parse_args()
 
-    if args.threads:
+    if args.threads > 0:
         torch.set_num_threads(args.threads)
     pipe = Pipeline(args.checkpoint, device="cpu")
     avatar = Avatar()

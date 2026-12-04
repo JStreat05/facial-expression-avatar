@@ -6,6 +6,7 @@ as experiments finish. Reads:
   <models>/**/*_history.json                    train.py
   <results>/transitions/sweep_summary.csv       analyze_transitions.py
   <results>/speed/speed_summary.json            benchmark_speed.py
+  <results>/landmarks/landmark_summary.csv      landmark_lopo.py
 Writes PNGs and results_table.csv to <out>.
 
 Usage: python scripts/make_figures.py [--results results --models models --out results/figures]
@@ -251,6 +252,57 @@ def exp7_robustness(results: Path, out: Path):
     save(fig, out, "exp7_robustness.png")
 
 
+# ---------- Stretch goal: landmark classifier vs MobileNetV2 ----------
+
+def landmarks_vs_cnn(results: Path, out: Path):
+    """Left: accuracy per held-out person on all frames (no landmarks = wrong).
+    Right: frames where the landmarker found a face, by head pose, both models on the same frames."""
+    f = results / "landmarks" / "landmark_summary.csv"
+    if not f.exists():
+        return note("no landmarks/landmark_summary.csv (landmark_lopo.py)")
+    lm = pd.read_csv(f)
+    best = lm.sort_values("accuracy_found").iloc[-1]
+    lm_preds = pd.read_csv(results / "landmarks" / f"landmark_{best['features']}_{best['classifier']}_preds.csv")
+    names = {"geometry": "geometry", "blendshapes": "blendshapes", "both": "geometry + blendshapes"}
+    lm_label = f"landmarks ({names[best['features']]}, {best['classifier'].replace('logreg', 'logistic reg.').upper() if best['classifier'] == 'svm' else 'logistic reg.'})"
+    people = sorted(lm_preds["person"].unique())
+    preds = []
+    for lab, pat in [("MobileNetV2 zero-shot", "zeroshot_*_preds.csv"),
+                     ("MobileNetV2 leave-one-person-out", "lopo_*_preds.csv")]:
+        g = latest(results.rglob(pat))
+        if g:
+            preds.append((lab, pd.read_csv(g)))
+    preds.append((lm_label, lm_preds))
+    found = set(lm_preds.loc[lm_preds["pred"] != "none", "path"])
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 3.9), gridspec_kw={"width_ratios": [4, 3]})
+    for ax, groups, key, title in [
+            (a1, people + ["all"], "person", "All frames (no landmarks counts as wrong)"),
+            (a2, ["center", "left", "right"], "pose", "Only frames where landmarks were found")]:
+        x = np.arange(len(groups))
+        wdt = 0.84 / len(preds)
+        for k, (lab, d) in enumerate(preds):
+            if ax is a2:
+                d = d[d["path"].isin(found)]
+            acc = [d["correct"].mean() if g == "all" else d.loc[d[key] == g, "correct"].mean() for g in groups]
+            bars = ax.bar(x + (k - (len(preds) - 1) / 2) * wdt, acc, wdt * 0.92, color=SERIES[k],
+                          label=lab if ax is a1 else None)
+            bar_labels(ax, bars)
+        for t in ax.texts:
+            t.set_fontsize(7)
+        ax.set_xticks(x, [g.capitalize() if g != "all" else "All people" for g in groups])
+        ax.set(ylim=(0, 1.08), title=title)
+        ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1))
+    a2.set_xticks(range(3), [f"{p}\n({lm_preds.loc[lm_preds['pose'] == p, 'pred'].ne('none').mean():.0%} found)"
+                             for p in ["center", "left", "right"]])
+    a1.set_ylabel("webcam accuracy")
+    ref_line(a2, 0.2, "random 20%")
+    a1.axhline(0.2, color=MUTED, ls="--", lw=1, zorder=1)
+    fig.legend(loc="lower center", bbox_to_anchor=(0.5, -0.12), ncols=len(preds), fontsize=8, frameon=False)
+    fig.suptitle("Stretch goal: facial-landmark classifier vs MobileNetV2 (held-out person)",
+                 fontweight="bold", y=1.02)
+    save(fig, out, "landmarks_vs_cnn.png")
+
 # ---------- Experiments 5 and 6: smoothing ----------
 
 def nearest(values, target):
@@ -266,7 +318,8 @@ def exp5_exp6(results: Path, out: Path, window: int, threshold: float):
 
     th = nearest(s["threshold"], threshold)
     d = s[s["threshold"] == th].sort_values("window")
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.4))
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.4))
+    fig.subplots_adjust(wspace=0.75)  # room for the target labels
     a1.plot(d["window"], d["mean_delay_s"], "o-", color=SERIES[0])
     ref_line(a1, 0.5, "target < 0.5 s")
     a1.set(title="Reaction delay", xlabel="smoothing window (frames)", ylabel="mean delay (s)", ylim=(0, None))
@@ -281,7 +334,8 @@ def exp5_exp6(results: Path, out: Path, window: int, threshold: float):
 
     w = int(nearest(s["window"], window))
     d = s[s["window"] == w].sort_values("threshold")
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.4))
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.4))
+    fig.subplots_adjust(wspace=0.75)  # room for the target labels
     a1.plot(d["threshold"], d["wrong_switches_per_10s"], "o-", color=SERIES[0])
     ref_line(a1, 1.0, "target < 1 per 10 s")
     a1.set(title="Wrong switches", xlabel="minimum confidence", ylabel="wrong switches per 10 s", ylim=(0, None))
@@ -317,6 +371,8 @@ def exp8_speed(results: Path, out: Path):
 
 def qualitative(results: Path, out: Path, per_row: int = 6, seed: int = 0):
     for f in sorted(results.rglob("*_preds.csv")):
+        if f.name.startswith("landmark_"):   # same crops as the MobileNetV2 grids; skip
+            continue
         df = pd.read_csv(f)
         if df.empty or "path" not in df:
             continue
@@ -370,6 +426,7 @@ def main():
     print("Experiments 4 and 7 (webcam)")
     exp4_webcam(results, out)
     exp7_robustness(results, out)
+    landmarks_vs_cnn(results, out)
     print("Experiments 5 and 6 (smoothing)")
     exp5_exp6(results, out, args.window or cfg["window"],
               args.threshold if args.threshold is not None else cfg["min_confidence"])

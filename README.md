@@ -23,6 +23,8 @@ webcam frame -> MediaPipe face detection (largest face) -> crop, resize, normali
 | Webcam recording and labeling | `scripts/record_webcam.py` | Ours |
 | Frame extraction, webcam evaluation, leave-one-person-out | `scripts/extract_frames.py`, `eval_webcam.py`, `finetune_lopo.py` | Ours |
 | Transition scoring (delay, flicker), speed benchmark, figures | `src/fer/transitions.py`, `scripts/analyze_transitions.py`, `benchmark_speed.py`, `make_figures.py` | Ours |
+| Facial landmarks + blendshapes (stretch-goal comparison) | `src/fer/landmarks.py` | Borrowed: MediaPipe Tasks FaceLandmarker |
+| Landmark classifier, leave-one-person-out | `scripts/landmark_lopo.py` | Ours |
 
 ## Repository layout
 
@@ -79,6 +81,7 @@ Train on a GPU with [`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb)
 | 4, 7 | `python scripts/finetune_lopo.py --checkpoint $CKPT --epochs 5` | `results/webcam/lopo_*` |
 | 5, 6 | `python scripts/analyze_transitions.py --checkpoint $CKPT [--stride 2]` | `results/transitions/sweep_summary.csv` |
 | 8 | `python scripts/benchmark_speed.py --checkpoint $CKPT --frames 300` | `results/speed/speed_summary.json` |
+| stretch | `python scripts/landmark_lopo.py` (after `extract_frames.py`) | `results/landmarks/landmark_summary.csv` |
 | all | `python scripts/make_figures.py` (rerun any time; skips what is missing) | `results/figures/*.png`, `results_table.csv` |
 | demo | `python scripts/demo.py --checkpoint $CKPT --window 5 --min-confidence 0.5` (s = screenshot) | `results/screenshots/` |
 
@@ -86,6 +89,11 @@ Notes on the measurements:
 - **Exp 4/7**: `extract_frames.py` drops the first second of each clip, then takes 20 evenly spaced frames, using the same detector and crop margin as the demo. Leave-one-person-out fine-tunes the same layers the checkpoint trained, on everyone except one person, and tests on that person.
 - **Exp 5/6**: per-frame predictions are cached, then the smoother is replayed for every window and threshold. *Reaction delay* is the time from a key-press mark until the avatar first shows the new expression; it includes the time the person takes to form the expression. *Wrong switches* count avatar changes to an expression other than the true one, only while an expression is held (more than 1 s after a mark), per 10 s. Use `--stride 2` to emulate a 15 FPS demo from 30 FPS recordings.
 - **Exp 8**: run on the laptop CPU the demo uses; it times capture, detect, preprocess, classify, smooth and draw per frame.
+  The demo and benchmark use 1 PyTorch thread by default (`--threads`): with PyTorch's default thread count it fights
+  MediaPipe's threads and classification is about 6x slower (37 ms vs 6 ms per frame on an M-series Mac).
+- **Landmark classifier**: MediaPipe FaceLandmarker runs on the same sampled frames as the crops (full frame), giving
+  normalized landmark geometry and 52 blendshape scores; logistic regression and an RBF SVM are trained
+  leave-one-person-out. Frames with no landmarks (mostly turned heads) count as wrong.
 - The webcam qualitative figures show team members' faces; agree as a team before putting them in the public report.
 
 ## Status (Wed 12/2)
@@ -102,7 +110,8 @@ A 24-hour project extension costs one late token from *every* team member.
 
 ## Team plan (revised Wed 12/2)
 
-Out of scope to fit the deadline: CK+ test set, landmark-based stretch classifier, 224x224 inputs.
+Out of scope to fit the deadline: CK+ test set. Added back on 12/4: 224x224 input (Colab notebook, Exp 3b) and the
+landmark-based stretch classifier (`landmark_lopo.py`).
 
 | Role | Owner | Experiments | Responsibilities |
 |---|---|---|---|
