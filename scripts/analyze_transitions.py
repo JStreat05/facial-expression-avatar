@@ -79,7 +79,7 @@ def main():
         if f.exists() and not args.recompute:
             probs = np.load(f)["probs"]
         else:
-            pipe = pipe or Pipeline(args.checkpoint)
+            pipe = pipe or Pipeline(args.checkpoint, class_bias=None)  # cache raw predictions
             print(f"classifying {v.name} ...")
             probs = classify_video(pipe, v, args.stride)
             np.savez_compressed(f, probs=probs)

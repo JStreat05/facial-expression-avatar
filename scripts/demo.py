@@ -22,6 +22,8 @@ def main():
     ap.add_argument("--window", type=int, default=None)
     ap.add_argument("--min-confidence", type=float, default=None)
     ap.add_argument("--camera", type=int, default=None)
+    ap.add_argument("--no-class-bias", action="store_true",
+                    help="ignore models/<checkpoint>_class_bias.json (from scripts/calibrate.py)")
     ap.add_argument("--threads", type=int, default=1,
                     help="torch CPU threads (default 1: on our laptops more threads fight MediaPipe's and run "
                          "slower, see Experiment 8; 0 = torch's choice)")
@@ -30,7 +32,10 @@ def main():
     if args.threads > 0:
         torch.set_num_threads(args.threads)
 
-    pipe = Pipeline(args.checkpoint, args.window, args.min_confidence)
+    pipe = Pipeline(args.checkpoint, args.window, args.min_confidence,
+                    class_bias=None if args.no_class_bias else "auto")
+    print(f"window {pipe.smoother.history.maxlen}, min confidence {pipe.smoother.min_confidence}, "
+          f"class bias {pipe.class_bias_file or 'off'}")
     avatar = Avatar()
     cam = args.camera if args.camera is not None else pipe.cfg["demo"]["camera_index"]
     cap = cv2.VideoCapture(cam)

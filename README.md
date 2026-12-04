@@ -9,7 +9,7 @@ A webcam-based system that finds the user's face, classifies their expression as
 
 ```
 webcam frame -> MediaPipe face detection (largest face) -> crop, resize, normalize
-             -> MobileNetV2 (5-class softmax) -> 5-frame majority vote + confidence check -> avatar
+             -> MobileNetV2 (5-class softmax, + class bias) -> 3-frame majority vote + confidence 0.7 -> avatar
 ```
 
 | Stage | Module | Source |
@@ -25,6 +25,7 @@ webcam frame -> MediaPipe face detection (largest face) -> crop, resize, normali
 | Transition scoring (delay, flicker), speed benchmark, figures | `src/fer/transitions.py`, `scripts/analyze_transitions.py`, `benchmark_speed.py`, `make_figures.py` | Ours |
 | Facial landmarks + blendshapes (stretch-goal comparison) | `src/fer/landmarks.py` | Borrowed: MediaPipe Tasks FaceLandmarker |
 | Landmark classifier, leave-one-person-out | `scripts/landmark_lopo.py` | Ours |
+| Neutral calibration and class-bias correction | `scripts/calibrate.py`, `src/fer/pipeline.py` | Ours |
 
 ## Repository layout
 
@@ -82,8 +83,9 @@ Train on a GPU with [`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb)
 | 5, 6 | `python scripts/analyze_transitions.py --checkpoint $CKPT [--stride 2]` | `results/transitions/sweep_summary.csv` |
 | 8 | `python scripts/benchmark_speed.py --checkpoint $CKPT --frames 300` | `results/speed/speed_summary.json` |
 | stretch | `python scripts/landmark_lopo.py` (after `extract_frames.py`) | `results/landmarks/landmark_summary.csv` |
+| fixes | `python scripts/calibrate.py --checkpoint $CKPT` (after the Exp 5/6 sweep; about 10 min) | `results/calibration/*_summary.csv`, `models/<ckpt>_class_bias.json` |
 | all | `python scripts/make_figures.py` (rerun any time; skips what is missing) | `results/figures/*.png`, `results_table.csv` |
-| demo | `python scripts/demo.py --checkpoint $CKPT --window 5 --min-confidence 0.5` (s = screenshot) | `results/screenshots/` |
+| demo | `python scripts/demo.py --checkpoint $CKPT` (window 3, confidence 0.7, class bias; s = screenshot) | `results/screenshots/` |
 
 Notes on the measurements:
 - **Exp 4/7**: `extract_frames.py` drops the first second of each clip, then takes 20 evenly spaced frames, using the same detector and crop margin as the demo. Leave-one-person-out fine-tunes the same layers the checkpoint trained, on everyone except one person, and tests on that person.
@@ -91,6 +93,11 @@ Notes on the measurements:
 - **Exp 8**: run on the laptop CPU the demo uses; it times capture, detect, preprocess, classify, smooth and draw per frame.
   The demo and benchmark use 1 PyTorch thread by default (`--threads`): with PyTorch's default thread count it fights
   MediaPipe's threads and classification is about 6x slower (37 ms vs 6 ms per frame on an M-series Mac).
+- **Class bias** (`calibrate.py`): five offsets added to the logits, fitted with class-balanced cross-entropy on
+  people the model was not tested on; it corrects the FER-2013 model's lean toward neutral on webcam faces.
+  `pipeline.py` (demo, benchmark) loads `models/<checkpoint>_class_bias.json` automatically
+  (`demo.py --no-class-bias` turns it off); `analyze_transitions.py` caches raw predictions without it.
+  `calibrate.py --bias-only` just refits the demo's offsets. Smoothing defaults come from `configs/default.yaml`.
 - **Landmark classifier**: MediaPipe FaceLandmarker runs on the same sampled frames as the crops (full frame), giving
   normalized landmark geometry and 52 blendshape scores; logistic regression and an RBF SVM are trained
   leave-one-person-out. Frames with no landmarks (mostly turned heads) count as wrong.

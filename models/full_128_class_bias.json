@@ -1,0 +1,23 @@
+{
+  "classes": [
+    "angry",
+    "happy",
+    "neutral",
+    "sad",
+    "surprised"
+  ],
+  "bias": [
+    0.3815,
+    0.2857,
+    -1.8272,
+    -1.2143,
+    2.3743
+  ],
+  "fitted_on": [
+    "emmily",
+    "joshua",
+    "nissi"
+  ],
+  "n_crops": 2670,
+  "note": "added to the logits before softmax; see scripts/calibrate.py"
+}

@@ -7,6 +7,7 @@ as experiments finish. Reads:
   <results>/transitions/sweep_summary.csv       analyze_transitions.py
   <results>/speed/speed_summary.json            benchmark_speed.py
   <results>/landmarks/landmark_summary.csv      landmark_lopo.py
+  <results>/calibration/*_summary.csv         calibrate.py
 Writes PNGs and results_table.csv to <out>.
 
 Usage: python scripts/make_figures.py [--results results --models models --out results/figures]
@@ -347,6 +348,46 @@ def exp5_exp6(results: Path, out: Path, window: int, threshold: float):
     save(fig, out, "exp6_threshold.png")
 
 
+# ---------- Two fixes without new data (scripts/calibrate.py) ----------
+
+def fixes(results: Path, out: Path, window: int = 3):
+    w_f, t_f = results / "calibration" / "webcam_summary.csv", results / "calibration" / "transitions_summary.csv"
+    if not (w_f.exists() and t_f.exists()):
+        return note("no calibration/ results (calibrate.py)")
+    w, t = pd.read_csv(w_f), pd.read_csv(t_f)
+    methods = list(dict.fromkeys(w["method"]))
+    fig, axes = plt.subplots(1, 3, figsize=(14, 3.8), gridspec_kw={"width_ratios": [1.1, 1, 1]})
+    fig.subplots_adjust(wspace=0.5)
+    a = axes[0]
+    models = list(dict.fromkeys(w["model"]))
+    x = np.arange(len(models))
+    wd = 0.84 / len(methods)
+    for k, m in enumerate(methods):
+        vals = [w.loc[(w["model"] == mo) & (w["method"] == m), "accuracy"].iloc[0] for mo in models]
+        bars = a.bar(x + (k - (len(methods) - 1) / 2) * wd, vals, wd * 0.92, color=SERIES[k], label=m)
+        bar_labels(a, bars)
+    for tx in a.texts:
+        tx.set_fontsize(7)
+    a.set_xticks(x, [mo.replace("leave-one-person-out", "leave-one-\nperson-out") for mo in models])
+    a.set(ylim=(0, 0.8), ylabel="webcam accuracy (held-out person)", title="Webcam crops")
+    a.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1))
+    d = t[t["window"] == window]
+    for k, m in enumerate(methods):
+        dm = d[d["method"] == m].sort_values("threshold")
+        axes[1].plot(dm["threshold"], dm["wrong_switches_per_10s"], "o-", color=SERIES[k])
+        axes[2].plot(dm["threshold"], dm["missed_rate"], "o-", color=SERIES[k])
+    ref_line(axes[1], 1.0, "target < 1\nper 10 s")
+    axes[1].set(title=f"Wrong switches (window {window})", xlabel="minimum confidence",
+                ylabel="wrong switches per 10 s", ylim=(0, None))
+    axes[2].set(title=f"Missed expression changes (window {window})", xlabel="minimum confidence",
+                ylabel="fraction of changes missed", ylim=(0, 0.7))
+    axes[2].yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1))
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.5, -0.08),
+               ncols=len(methods), fontsize=8, frameon=False)
+    fig.suptitle("Two fixes without new data: neutral calibration and class bias", fontweight="bold", y=1.03)
+    save(fig, out, "fixes.png")
+
+
 # ---------- Experiment 8: speed ----------
 
 def exp8_speed(results: Path, out: Path):
@@ -378,7 +419,7 @@ def qualitative(results: Path, out: Path, per_row: int = 6, seed: int = 0):
         if f.name.startswith("landmark_"):   # same crops as the MobileNetV2 grids; skip
             continue
         df = pd.read_csv(f)
-        if df.empty or "path" not in df:
+        if df.empty or not {"path", "confidence"} <= set(df.columns):
             continue
         ok = df[df["correct"]]
         ok = ok.sample(min(per_row, len(ok)), random_state=seed) if len(ok) else ok
@@ -434,6 +475,8 @@ def main():
     print("Experiments 5 and 6 (smoothing)")
     exp5_exp6(results, out, args.window or cfg["window"],
               args.threshold if args.threshold is not None else cfg["min_confidence"])
+    print("Fixes without new data")
+    fixes(results, out)
     print("Experiment 8 (speed)")
     exp8_speed(results, out)
     print("Qualitative examples")
