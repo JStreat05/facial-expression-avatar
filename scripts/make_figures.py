@@ -356,14 +356,18 @@ def exp8_speed(results: Path, out: Path):
     r = json.loads(f.read_text())
     stages = list(r["stage_ms_median"])
     med = [r["stage_ms_median"][s] for s in stages]
+    live = str(r.get("source", "")).startswith("camera")
+    names = [("capture\n(waits for camera)" if s == "capture" and live else s) for s in stages]
     fig, ax = plt.subplots(figsize=(6.5, 3.2))
-    bars = ax.barh(stages[::-1], med[::-1], color=SERIES[0], height=0.6)
+    bars = ax.barh(names[::-1], med[::-1], color=SERIES[0], height=0.6)
     for b, v in zip(bars, med[::-1]):
         ax.annotate(f"{v:.1f} ms", (v, b.get_y() + b.get_height() / 2), xytext=(3, 0),
                     textcoords="offset points", va="center", fontsize=8)
     ax.grid(axis="y", visible=False)
-    ax.set(xlabel="median time per frame (ms)",
-           title=f"Experiment 8: per-stage time, {r['end_to_end_fps']:.1f} FPS end to end (target 15)")
+    title = (f"Experiment 8: {r['end_to_end_fps']:.0f} FPS live (camera limit), "
+             f"{r['processing_only_fps']:.0f} FPS processing only" if live and "processing_only_fps" in r
+             else f"Experiment 8: per-stage time, {r['end_to_end_fps']:.1f} FPS end to end (target 15)")
+    ax.set(xlabel="median time per frame (ms)", title=title)
     save(fig, out, "exp8_speed.png")
 
 
