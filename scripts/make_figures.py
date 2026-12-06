@@ -439,6 +439,12 @@ def exp8_speed(results: Path, out: Path):
 
 # ---------- Qualitative examples ----------
 
+QUALITATIVE_TITLES = {
+    "webcam/zeroshot_full_128": "Webcam crops, FER-2013 model with no webcam training (zero-shot)",
+    "webcam/lopo_full_128": "Webcam crops, fine-tuned on the other two people (leave-one-person-out)",
+}
+
+
 def qualitative(results: Path, out: Path, per_row: int = 6, seed: int = 0):
     for f in sorted(results.rglob("*_preds.csv")):
         if f.name.startswith("landmark_"):   # same crops as the MobileNetV2 grids; skip
@@ -466,7 +472,8 @@ def qualitative(results: Path, out: Path, per_row: int = 6, seed: int = 0):
                              color=INK if r["correct"] else SERIES[7])
             axrow[0].text(-0.15, 0.5, kind, transform=axrow[0].transAxes, rotation=90, ha="right",
                           va="center", fontsize=9, fontweight="bold")
-        fig.suptitle(run_name(f, results, "_preds.csv"), fontweight="bold")
+        name = run_name(f, results, "_preds.csv")
+        fig.suptitle(QUALITATIVE_TITLES.get(name, name), fontweight="bold")
         save(fig, out, f"qualitative_{run_name(f, results, '_preds.csv').replace('/', '_')}.png")
 
 
