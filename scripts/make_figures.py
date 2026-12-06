@@ -167,6 +167,11 @@ def exp2_finetune(table: pd.DataFrame, out: Path):
 
 
 def exp3_preprocessing(table: pd.DataFrame, out: Path):
+    """Input size x augmentation. Groups are (size, fine-tune mode); missing runs get no bar.
+
+    The Exp 2 run of the same mode at the same size (e.g. full_128, augmentation on) is added
+    so a size change can be compared at a fixed mode.
+    """
     pat = re.compile(r"exp3_(\d+)_(True|False|aug|noaug)")
     sel = table[table["run"].map(lambda r: bool(pat.search(r)))].copy()
     if sel.empty:
@@ -174,19 +179,39 @@ def exp3_preprocessing(table: pd.DataFrame, out: Path):
     parts = sel["run"].str.extract(pat)
     sel["size"] = parts[0].astype(int)
     sel["aug"] = parts[1].isin(["True", "aug"])
-    sizes = sorted(sel["size"].unique())
-    x = np.arange(len(sizes))
-    fig, ax = plt.subplots(figsize=(5.5, 3.8))
+    sel["mode"] = sel["run"].str.extract(r"(head_only|last_blocks|full|scratch_cnn)_\d+$")[0]
+    exp2 = table[table["run"].str.match(r"^(full|last_blocks)_\d+$")].copy()
+    if len(exp2):
+        exp2["mode"] = exp2["run"].str.extract(r"^(full|last_blocks)_")[0]
+        exp2["size"] = exp2["run"].str.extract(r"_(\d+)$")[0].astype(int)
+        exp2["aug"] = True
+        have = set(zip(sel["mode"], sel["size"], sel["aug"]))
+        exp2 = exp2[[(m, z, True) not in have and m in set(sel["mode"]) for m, z in zip(exp2["mode"], exp2["size"])]]
+        sel = pd.concat([sel, exp2])
+    order = {"last_blocks": 0, "full": 1}
+    groups = sorted({(z, m) for z, m in zip(sel["size"], sel["mode"])}, key=lambda g: (order.get(g[1], 9), g[0]))
+    x = np.arange(len(groups))
+    fig, ax = plt.subplots(figsize=(1.6 * len(groups) + 1.5, 3.8))
     for k, aug in enumerate([False, True]):
-        acc = [sel[(sel["size"] == s) & (sel["aug"] == aug)]["accuracy"].max() for s in sizes]
-        bar_labels(ax, ax.bar(x + (k - 0.5) * 0.36, np.nan_to_num(acc), 0.34, color=SERIES[k],
-                              label="with augmentation" if aug else "no augmentation"))
+        for i, (z, m) in enumerate(groups):
+            acc = sel[(sel["size"] == z) & (sel["mode"] == m) & (sel["aug"] == aug)]["accuracy"].max()
+            xi = x[i] + (k - 0.5) * 0.36
+            if np.isnan(acc):
+                ax.annotate("not run", (xi, 0.01), ha="center", va="bottom", fontsize=7, color=MUTED, rotation=90)
+                continue
+            bar_labels(ax, ax.bar(xi, acc, 0.34, color=SERIES[k],
+                                  label=("with augmentation" if aug else "no augmentation") if i == 0 or k == 1 and i == len(groups) - 1 else None))
     ref_line(ax, 0.65, "target 65%")
-    ax.set_xticks(x, [f"{s}×{s}" for s in sizes])
-    ax.set(ylim=(0, 1), xlabel="input size", ylabel="FER-2013 test accuracy",
+    names = {"last_blocks": "last blocks", "full": "whole network"}
+    ax.set_xticks(x, [f"{z}×{z}\n{names.get(m, m)}" for z, m in groups])
+    ax.set(ylim=(0, 1), xlabel="input size and fine-tuned layers", ylabel="FER-2013 test accuracy",
            title="Experiment 3: input size and augmentation")
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1))
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncols=2, fontsize=8)
+    h, l = ax.get_legend_handles_labels()
+    uniq = dict(zip(l, h))
+    ax.legend([uniq[k] for k in ["no augmentation", "with augmentation"] if k in uniq],
+              [k for k in ["no augmentation", "with augmentation"] if k in uniq],
+              loc="upper center", bbox_to_anchor=(0.5, -0.28), ncols=2, fontsize=8)
     save(fig, out, "exp3_preprocessing.png")
 
 
