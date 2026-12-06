@@ -62,7 +62,7 @@ def save(fig, out: Path, name: str):
 
 
 def run_name(path: Path, root: Path, suffix: str) -> str:
-    return str(path.relative_to(root)).removesuffix(suffix)
+    return path.relative_to(root).as_posix().removesuffix(suffix)  # forward slashes on Windows too
 
 
 def ref_line(ax, y, label):

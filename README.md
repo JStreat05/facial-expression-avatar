@@ -9,7 +9,7 @@ A webcam-based system that finds the user's face, classifies their expression as
 
 ```
 webcam frame -> MediaPipe face detection (largest face) -> crop, resize, normalize
-             -> MobileNetV2 (5-class softmax, + class bias) -> 3-frame majority vote + confidence 0.7 -> avatar
+             -> MobileNetV2 (5-class softmax, + class bias) -> 3-frame majority vote + confidence 0.6 -> avatar
 ```
 
 | Stage | Module | Source |
@@ -85,7 +85,7 @@ Train on a GPU with [`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb)
 | stretch | `python scripts/landmark_lopo.py` (after `extract_frames.py`) | `results/landmarks/landmark_summary.csv` |
 | fixes | `python scripts/calibrate.py --checkpoint $CKPT` (after the Exp 5/6 sweep; about 10 min) | `results/calibration/*_summary.csv`, `models/<ckpt>_class_bias.json` |
 | all | `python scripts/make_figures.py` (rerun any time; skips what is missing) | `results/figures/*.png`, `results_table.csv` |
-| demo | `python scripts/demo.py --checkpoint $CKPT` (window 3, confidence 0.7, class bias; s = screenshot) | `results/screenshots/` |
+| demo | `python scripts/demo.py --checkpoint $CKPT` (window 3, confidence 0.6, class bias; s = screenshot) | `results/screenshots/` |
 
 Notes on the measurements:
 - **Exp 4/7**: `extract_frames.py` drops the first second of each clip, then takes 20 evenly spaced frames, using the same detector and crop margin as the demo. Leave-one-person-out fine-tunes the same layers the checkpoint trained, on everyone except one person, and tests on that person.

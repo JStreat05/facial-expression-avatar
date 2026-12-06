@@ -7,17 +7,17 @@
     "surprised"
   ],
   "bias": [
-    0.3815,
-    0.2857,
-    -1.8272,
-    -1.2143,
-    2.3743
+    0.5438,
+    -0.0438,
+    -2.2043,
+    -1.0869,
+    2.7913
   ],
   "fitted_on": [
     "emmily",
     "joshua",
     "nissi"
   ],
-  "n_crops": 2670,
+  "n_crops": 2695,
   "note": "added to the logits before softmax; see scripts/calibrate.py"
 }
