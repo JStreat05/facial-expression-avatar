@@ -88,72 +88,11 @@ Train on a GPU with [`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb)
 | Figure 1 | `python scripts/make_teaser.py --shot TITLE PNG ... --clip TITLE MP4 FRAME` (one demo view per person, cropped to the face) | `docs/figures/teaser_team.png` |
 | demo | `python scripts/demo.py --checkpoint $CKPT` (window 3, confidence 0.6, class bias; s = screenshot) | `results/screenshots/` |
 
-Notes on the measurements:
-- **Exp 4/7**: `extract_frames.py` drops the first second of each clip, then takes 20 evenly spaced frames, using the same detector and crop margin as the demo. Leave-one-person-out fine-tunes the same layers the checkpoint trained, on everyone except one person, and tests on that person.
-- **Exp 5/6**: per-frame predictions are cached, then the smoother is replayed for every window and threshold. *Reaction delay* is the time from a key-press mark until the avatar first shows the new expression; it includes the time the person takes to form the expression. *Wrong switches* count avatar changes to an expression other than the true one, only while an expression is held (more than 1 s after a mark), per 10 s. Use `--stride 2` to emulate a 15 FPS demo from 30 FPS recordings.
-- **Exp 8**: run on the laptop CPU the demo uses; it times capture, detect, preprocess, classify, smooth and draw per frame.
-  The demo and benchmark use 1 PyTorch thread by default (`--threads`): with PyTorch's default thread count it fights
-  MediaPipe's threads and classification is about 6x slower (37 ms vs 6 ms per frame on an M-series Mac).
-- **Class bias** (`calibrate.py`): five offsets added to the logits, fitted with class-balanced cross-entropy on
-  people the model was not tested on; it corrects the FER-2013 model's lean toward neutral on webcam faces.
-  `pipeline.py` (demo, benchmark) loads `models/<checkpoint>_class_bias.json` automatically
-  (`demo.py --no-class-bias` turns it off); `analyze_transitions.py` caches raw predictions without it.
-  `calibrate.py --bias-only` just refits the demo's offsets. Smoothing defaults come from `configs/default.yaml`.
-- **Landmark classifier**: MediaPipe FaceLandmarker runs on the same sampled frames as the crops (full frame), giving
-  normalized landmark geometry and 52 blendshape scores; logistic regression and an RBF SVM are trained
-  leave-one-person-out. Frames with no landmarks (mostly turned heads) count as wrong.
-- The webcam qualitative figures show team members' faces; agree as a team before putting them in the public report.
-
-## Status (Wed 12/2)
-
-**Done:** project scaffold, training notebook, and all code for Experiments 1-8 and every report figure.
-Nissi added the Experiment 4-8 scripts, the figure script, and the MediaPipe detector fix (12/2), tested end to end
-on synthetic data and with the real MediaPipe detector on a sample portrait (face found in every frame; detection
-about 2.6 ms per frame).
-Avatar artwork done (Nissi, 12/2): `assets/avatar/`, redraw with `python scripts/make_avatars.py`.
-**Not done yet:** trained models, team recordings, real results, final report page, video.
-
-Deadlines: **final report + code ZIP Sun 12/6**, **video Wed 12/9** (1 to 2 min, voice-over), final exam Sat 12/12.
-A 24-hour project extension costs one late token from *every* team member.
-
-## Team plan (revised Wed 12/2)
-
-Out of scope to fit the deadline: CK+ test set. Added back on 12/4: 224x224 input (Colab notebook, Exp 3b) and the
-landmark-based stretch classifier (`landmark_lopo.py`).
-
 | Role | Owner | Experiments | Responsibilities |
 |---|---|---|---|
 | A. Model and training | Joshua | 1, 2, 3 | Train on Colab, fine-tune comparison, input size and augmentation, final model and test-set metrics |
 | B. Webcam data and real-world testing | Emmily | 4, 7 | Collect everyone's recordings, `extract_frames.py`, zero-shot and leave-one-person-out, lighting and pose breakdown |
 | C. Live demo and avatar | Nissi | 5, 6, 8 | Avatar artwork, demo, transition sweep, speed benchmark, demo video |
-
-| Day | A (Joshua) | B (Emmily) | C (Nissi) |
-|---|---|---|---|
-| Wed 12/2 | First checkpoint on Colab, start Exp 2; share the `.pt` | **Everyone records** 45 clips + transitions | ~~Avatar art~~ (done); demo running with the first checkpoint |
-| Thu 12/3 | Exp 3, lock the final model, share it | `extract_frames.py`, Exp 4 (zero-shot, LOPO), Exp 7 | Exp 5/6 sweep, Exp 8 benchmark on the demo laptop |
-| Fri 12/4 | `make_figures.py`, write Approach + Exp 1-3 sections | Write Exp 4 and 7 sections | Write Exp 5, 6, 8 sections, demo screenshots |
-| Sat 12/5 | Build the report page from the proposal; abstract, intro, conclusion, AI-use statement | same | same |
-| Sun 12/6 | **Submit report + code ZIP** (one person) | | |
-| Mon 12/7 to Wed 12/9 | Record and edit the 1 to 2 min video; **submit by 12/9** | | |
-
-### Recording your clips (about 20 min)
-
-One command walks you through all 45 clips and then the transitions video, in one window with a mirrored
-preview, a green box on your face, on-screen instructions, a 3-2-1 countdown and automatic 10 s recording.
-It works the same on Mac and Windows. Use your first name in lowercase:
-
-```bash
-python scripts/record_session.py --person nissi
-```
-
-Click the window first so it gets your keys: **SPACE** record / continue, **R** redo the clip you just recorded,
-**S** skip, **Q** quit. Quitting keeps your progress; run the same command again to pick up where you left off.
-It asks you to change the lighting only twice (bright, then dim, then side). In the transitions video, press
-1-5 (1 angry, 2 happy, 3 neutral, 4 sad, 5 surprised) the moment you *start* each new expression.
-To redo just the transitions video: `python scripts/record_session.py --person nissi --transitions-only`.
-(`scripts/record_webcam.py` still records a single clip if you need one.)
-
-Send your `data/webcam/<name>/` folder to the Role B owner privately (shared drive, not GitHub; it is git-ignored).
 
 ## Success targets
 
@@ -166,12 +105,3 @@ Send your `data/webcam/<name>/` folder to the Role B owner privately (shared dri
 | Unintended avatar switches while holding one expression | < 1 per 10 s |
 
 Baselines: random guessing 20%, always predicting the most common class about 30%.
-
-## References
-
-1. Lugaresi et al., "MediaPipe: A Framework for Building Perception Pipelines," arXiv:1906.08172, 2019.
-2. Bazarevsky et al., "BlazeFace: Sub-millisecond Neural Face Detection on Mobile GPUs," arXiv:1907.05047, 2019.
-3. Sandler et al., "MobileNetV2: Inverted Residuals and Linear Bottlenecks," CVPR 2018.
-4. Deng et al., "ImageNet: A Large-Scale Hierarchical Image Database," CVPR 2009.
-5. Goodfellow et al., "Challenges in Representation Learning," ICONIP 2013 (FER-2013).
-6. torchvision MobileNetV2, pytorch.org/vision/stable/models/mobilenetv2.html.
