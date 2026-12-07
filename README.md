@@ -22,7 +22,7 @@ webcam frame -> MediaPipe face detection (largest face) -> crop, resize, normali
 | Avatar mapping and artwork | `src/fer/avatar.py`, `scripts/make_avatars.py`, `assets/avatar/` | Ours |
 | Webcam recording and labeling | `scripts/record_webcam.py` | Ours |
 | Frame extraction, webcam evaluation, leave-one-person-out | `scripts/extract_frames.py`, `eval_webcam.py`, `finetune_lopo.py` | Ours |
-| Transition scoring (delay, flicker), speed benchmark, figures | `src/fer/transitions.py`, `scripts/analyze_transitions.py`, `benchmark_speed.py`, `make_figures.py` | Ours |
+| Transition scoring (delay, flicker), speed benchmark, figures | `src/fer/transitions.py`, `scripts/analyze_transitions.py`, `benchmark_speed.py`, `make_figures.py`, `make_teaser.py` | Ours |
 | Facial landmarks + blendshapes (stretch-goal comparison) | `src/fer/landmarks.py` | Borrowed: MediaPipe Tasks FaceLandmarker |
 | Landmark classifier, leave-one-person-out | `scripts/landmark_lopo.py` | Ours |
 | Neutral calibration and class-bias correction | `scripts/calibrate.py`, `src/fer/pipeline.py` | Ours |
@@ -85,6 +85,7 @@ Train on a GPU with [`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb)
 | stretch | `python scripts/landmark_lopo.py` (after `extract_frames.py`) | `results/landmarks/landmark_summary.csv` |
 | fixes | `python scripts/calibrate.py --checkpoint $CKPT` (after the Exp 5/6 sweep; about 10 min) | `results/calibration/*_summary.csv`, `models/<ckpt>_class_bias.json` |
 | all | `python scripts/make_figures.py` (rerun any time; skips what is missing) | `results/figures/*.png`, `results_table.csv` |
+| Figure 1 | `python scripts/make_teaser.py --shot TITLE PNG ... --clip TITLE MP4 FRAME` (one demo view per person, cropped to the face) | `docs/figures/teaser_team.png` |
 | demo | `python scripts/demo.py --checkpoint $CKPT` (window 3, confidence 0.6, class bias; s = screenshot) | `results/screenshots/` |
 
 Notes on the measurements:
