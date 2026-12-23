@@ -41,3 +41,8 @@ Training runs on a GPU with `notebooks/train_colab.ipynb`. FER-2013 comes from K
 
 ## Tech
 Python, PyTorch, torchvision (MobileNetV2), MediaPipe, OpenCV, scikit-learn, Google Colab
+
+## Team
+- [Nissi Otoo](https://github.com/nssim516): live demo, avatar, smoothing and speed experiments
+- Emmily Castaneda ([escastaneda](https://github.com/escastaneda)): webcam data collection and real-world testing
+- Joshua Streat: model training and evaluation
